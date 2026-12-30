@@ -304,6 +304,7 @@
   <div class="user-bar">
     <span id="roleBadge" class="badge">Mitarbeiter-Ansicht</span>
     <select id="activeUserSelect" style="width:auto;"></select>
+    <button id="syncNowBtn" class="btn secondary sm" title="Sofort mit Firestore abgleichen">Sync jetzt</button>
     <button id="toggleOwnerBtn" class="btn secondary sm">Inhaber-Login</button>
   </div>
 </header>
@@ -1232,25 +1233,33 @@
   }
 
   let pushQueue = Promise.resolve();
+  let lastLocalPushAt = 0;
 
-  async function pushToFirestore(cfg, dataObj) {
+  async function pushToFirestore(cfg, dataObj, showToastOnSuccess = false) {
     if (!hasValidConfig(cfg)) return;
     pushQueue = pushQueue.then(async () => {
       try {
         const db = await getDb(cfg);
         const ref = doc(db, FB_DOC_PATH[0], FB_DOC_PATH[1]);
-        const payload = JSON.parse(JSON.stringify({ ...dataObj, isOwner: false, updatedAt: Date.now() }));
+        const now = Date.now();
+        const payload = JSON.parse(JSON.stringify({ ...dataObj, isOwner: false, updatedAt: now }));
+        lastLocalPushAt = now;
         suppressRemote = true;
         await setDoc(ref, payload, { merge: true });
-        setSyncIndicator("Firestore Live", true);
+        const timeStr = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        setSyncIndicator(`Firestore Live (${timeStr})`, true);
+        if (showToastOnSuccess && typeof window.toast === "function") {
+          window.toast(`Mit Cloud synchronisiert (${timeStr}).`);
+        }
       } catch (err) {
         console.error("Firestore push error:", err);
-        setSyncIndicator("Firestore Fehler (lokal)", false);
+        const msg = err && (err.code || err.message) ? (err.code || err.message) : "Konnte nicht senden";
+        setSyncIndicator(`Sync-Fehler: ${msg}`, false);
         if (typeof window.toast === "function") {
-          window.toast("Sync-Fehler: " + (err && err.message ? err.message : "Konnte nicht senden"));
+          window.toast("Sync-Fehler: " + msg);
         }
       } finally {
-        setTimeout(() => { suppressRemote = false; }, 600);
+        setTimeout(() => { suppressRemote = false; }, 450);
       }
     });
     return pushQueue;
@@ -1361,14 +1370,22 @@
   window.addEventListener("DOMContentLoaded", () => {
     setTimeout(startListener, 150);
   });
-  window.pushKassenbuchToFirestore = async (dataObj) => {
+  window.pushKassenbuchToFirestore = async (dataObj, showToastOnSuccess = false) => {
     const localData = readStateFromStorage();
     const storedCfg = (window.state && window.state.firebaseConfig) || (localData && localData.firebaseConfig) || {};
     const cfg = hasValidConfig(storedCfg) ? storedCfg : DEFAULT_FIREBASE_CONFIG;
     if (hasValidConfig(cfg)) {
-      await pushToFirestore(cfg, dataObj || localData || {});
+      await pushToFirestore(cfg, dataObj || localData || {}, showToastOnSuccess);
     }
   };
+
+  const syncNowBtn = document.getElementById("syncNowBtn");
+  if (syncNowBtn) {
+    syncNowBtn.addEventListener("click", async () => {
+      await startListener();
+      await window.pushKassenbuchToFirestore(readStateFromStorage() || window.state || {}, true);
+    });
+  }
 
   setTimeout(startListener, 250);
 </script>
