@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kassenbuch – Zum versoffenen Hering</title>
+  <style>
+    :root {
+      --bg: #1e140e;
+      --bg-panel: #2b1d14;
+      --bg-panel-alt: #352418;
+      --border: #6b4c2e;
+      --gold: #d4a24c;
+      --gold-hover: #e5b865;
+      --gold-dim: #9c7432;
+      --cream: #f5e6c8;
+      --cream-muted: #cbb793;
+      --danger: #b84a39;
+      --danger-hover: #d15b48;
+      --success: #5a8a4f;
+      --radius: 8px;
+      --font: Georgia, "Times New Roman", serif;
+      --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(180deg, #2b1c12 0%, #1b110b 100%);
+      border-bottom: 2px solid var(--gold-dim);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 {
+      font-family: var(--font);
+      color: var(--gold);
+      font-size: 1.5rem;
+      letter-spacing: 0.5px;
+    }
+    .brand small { color: var(--cream-muted); font-size: 0.85rem; }
+    .user-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--gold-dim);
+      background: var(--bg-panel-alt);
+      color: var(--gold);
+    }
+    .badge.owner { background: #473215; border-color: var(--gold); color: #ffe3a3; }
+
+    .layout { display: flex; min-height: calc(100vh - 70px); }
+    nav {
+      width: 240px;
+      background: #170f0a;
+      border-right: 1px solid var(--border);
+      padding: 14px 10px;
+      flex-shrink: 0;
+    }
+    nav button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--cream);
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      margin-bottom: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.15s;
+    }
+    nav button:hover { background: var(--bg-panel); border-color: var(--border); }
+    nav button.active {
+      background: var(--bg-panel-alt);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    main { flex: 1; padding: 20px; max-width: 1240px; width: 100%; }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      font-family: var(--font);
+      color: var(--gold);
+      margin-bottom: 14px;
+      font-size: 1.35rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    h3 { color: var(--gold); margin: 12px 0 8px; font-size: 1.05rem; }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .stat-card .label { color: var(--cream-muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-card .value { color: var(--gold); font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.82rem; color: var(--cream-muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      background: #18100a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--cream);
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+
+    .role-checks {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 6px 0;
+    }
+    .role-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      color: var(--cream);
+      cursor: pointer;
+    }
+    .role-checks input[type="checkbox"] { width: auto; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      border: 1px solid var(--gold-dim);
+      background: #1c120c;
+      color: var(--gold);
+      margin-right: 4px;
+      margin-bottom: 2px;
+    }
+
+    /* Drag & Drop Korb / Warenkorb */
+    .dnd-board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .dnd-col {
+      background: #1b120c;
+      border: 1px dashed var(--gold-dim);
+      border-radius: var(--radius);
+      padding: 12px;
+      min-height: 170px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dnd-col.drag-over {
+      border-color: var(--gold);
+      background: #2b1d12;
+    }
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .drag-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 10px;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .drag-card:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .drag-card:active { cursor: grabbing; }
+    .drag-card strong { display: block; color: var(--gold); font-size: 0.9rem; }
+    .drag-card small { color: var(--cream-muted); font-size: 0.78rem; }
+
+    .basket-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .basket-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      flex-wrap: wrap;
+    }
+    .basket-controls { display: flex; align-items: center; gap: 6px; }
+    .basket-controls input { width: 76px; padding: 5px 7px; }
+
+    .btn {
+      background: var(--gold);
+      color: #1b110b;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--gold-hover); }
+    .btn.secondary {
+      background: var(--bg-panel-alt);
+      color: var(--cream);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover { border-color: var(--gold); color: var(--gold); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.danger:hover { background: var(--danger-hover); }
+    .btn.sm { padding: 5px 9px; font-size: 0.8rem; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #453120; }
+    th { color: var(--gold); background: #21150e; font-weight: 600; white-space: nowrap; }
+    tr:hover td { background: rgba(212, 162, 76, 0.05); }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--cream-muted); font-size: 0.85rem; }
+    .notice {
+      background: #3a2717;
+      border-left: 4px solid var(--gold);
+      padding: 10px 12px;
+      border-radius: 4px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--gold);
+      color: var(--cream);
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      z-index: 1000;
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .dnd-board { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      .layout { flex-direction: column; }
+      nav {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        overflow-x: auto;
+        gap: 6px;
+        padding: 10px;
+      }
+      nav button { width: auto; white-space: nowrap; margin-bottom: 0; padding: 8px 10px; font-size: 0.85rem; }
+      main { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Zum versoffenen Hering</h1>
+    <small>Rustikales Kassenbuch & Verwaltung (Mehrfachrollen: Wirt, Koch, Inhaber)</small>
+  </div>
+  <div class="user-bar">
+    <span id="roleBadge" class="badge">Mitarbeiter-Ansicht</span>
+    <select id="activeUserSelect" style="width:auto;"></select>
+    <button id="toggleOwnerBtn" class="btn secondary sm">Inhaber-Login</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav id="sidebar">
+    <button data-tab="dashboard" class="active">Übersicht / Dashboard</button>
+    <button data-tab="sales">Verkauf</button>
+    <button data-tab="purchases">Ankauf</button>
+    <button data-tab="expenses">Ausgaben</button>
+    <button data-tab="products">Produkte & Preise</button>
+    <button data-tab="employees">Mitarbeiterverwaltung</button>
+    <button data-tab="settlement">Abrechnung</button>
+    <button data-tab="owner">Geschützter Inhaberbereich</button>
+  </nav>
+
+  <main>
+    <!-- 1. Dashboard -->
+    <section id="tab-dashboard" class="tab-section">
+      <h2>Übersicht / Dashboard</h2>
+      <div class="grid-cards">
+        <div class="stat-card"><div class="label">Gesamteinnahmen</div><div class="value" id="dashRevenue">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Produktionskosten</div><div class="value" id="dashProdCost">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Ankäufe (Warenbestand)</div><div class="value" id="dashPurchases">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Sonstige Ausgaben</div><div class="value" id="dashExpenses">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Tatsächlicher Gewinn</div><div class="value" id="dashProfit">0,00 €</div></div>
+      </div>
+      <div class="panel">
+        <h3>Letzte Aktivitäten</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Datum</th><th>Art</th><th>Mitarbeiter</th><th>Beschreibung</th><th>Betrag</th></tr></thead>
+            <tbody id="recentTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Verkauf -->
+    <section id="tab-sales" class="tab-section hidden">
+      <h2>Verkauf erfassen</h2>
+      <div class="panel">
+        <form id="saleForm" class="form-grid">
+          <div><label for="saleEmployee">Mitarbeiter (Wirt)</label><select id="saleEmployee" required></select></div>
+          <div><label for="saleProduct">Produkt</label><select id="saleProduct" required></select></div>
+          <div><label for="saleQty">Menge</label><input type="number" id="saleQty" min="1" value="1" required /></div>
+          <div><label for="salePreview">Vorschau (Umsatz / Gewinn)</label><input type="text" id="salePreview" readonly /></div>
+          <div><button type="submit" class="btn">Verkauf buchen</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Erfasste Verkäufe</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Datum</th><th>Mitarbeiter</th><th>Produkt</th><th>Menge</th><th>VK-Preis</th><th>Prod.-Kosten</th><th>Umsatz</th><th>Gewinn</th></tr>
+            </thead>
+            <tbody id="salesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Ankauf -->
+    <section id="tab-purchases" class="tab-section hidden">
+      <h2>Ankauf (Warenbestand)</h2>
+      <div class="notice">
+        Angekaufte Waren, die später weiterverkauft werden, werden als <strong>Warenbestand</strong> geführt, damit ihre Kosten nicht doppelt abgezogen werden. Beim Ankauf wird <strong>kein Gewinn</strong> gebucht.
+      </div>
+
+      <div class="panel">
+        <h3>Drag & Drop Einkaufskorb</h3>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div><label for="purchBasketEmployee">Mitarbeiter</label><select id="purchBasketEmployee"></select></div>
+          <div><label>Gesamter Ankaufswert (0,00 € Gewinn)</label><input type="text" id="purchBasketTotal" readonly value="0,00 €" /></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="bookPurchBasketBtn" type="button" class="btn">Warenkorb ankaufen</button>
+            <button id="clearPurchBasketBtn" type="button" class="btn secondary">Leeren</button>
+          </div>
+        </div>
+
+        <div class="dnd-board">
+          <div class="dnd-col" id="purchCatalogDrop">
+            <strong>Karten-Artikel (ziehen oder klicken)</strong>
+            <p class="muted">Ziehe Artikel nach rechts in den Einkaufskorb.</p>
+            <div id="purchCatalogGrid" class="catalog-grid"></div>
+          </div>
+          <div class="dnd-col" id="purchBasketDrop">
+            <strong>Einkaufskorb (Warenbestand)</strong>
+            <p class="muted">Menge & Einzel-Ankaufspreis anpassbar – ohne Gewinnbuchung.</p>
+            <div id="purchBasketList" class="basket-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Einzelner Ankauf (manuell)</h3>
+        <form id="purchaseForm" class="form-grid">
+          <div><label for="purchName">Bezeichnung</label><input type="text" id="purchName" placeholder="z. B. Fass Rum" required /></div>
+          <div><label for="purchEmployee">Mitarbeiter</label><select id="purchEmployee" required></select></div>
+          <div><label for="purchAmount">Betrag (€)</label><input type="number" id="purchAmount" step="0.01" min="0.01" required /></div>
+          <div><button type="submit" class="btn">Ankauf eintragen</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Erfasste Ankäufe</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Datum</th><th>Bezeichnung</th><th>Mitarbeiter</th><th>Betrag</th></tr></thead>
+            <tbody id="purchasesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Ausgaben -->
+    <section id="tab-expenses" class="tab-section hidden">
+      <h2>Sonstige Ausgaben</h2>
+      <div class="panel">
+        <form id="expenseForm" class="form-grid">
+          <div><label for="expReason">Verwendungszweck</label><input type="text" id="expReason" placeholder="z. B. Kerzen, Reinigung" required /></div>
+          <div><label for="expEmployee">Mitarbeiter</label><select id="expEmployee" required></select></div>
+          <div><label for="expAmount">Betrag (€)</label><input type="number" id="expAmount" step="0.01" min="0.01" required /></div>
+          <div><button type="submit" class="btn">Ausgabe eintragen</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Erfasste Ausgaben</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Datum</th><th>Verwendungszweck</th><th>Mitarbeiter</th><th>Betrag</th></tr></thead>
+            <tbody id="expensesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Produkte und Preise -->
+    <section id="tab-products" class="tab-section hidden">
+      <h2>Produkte & Preise (Karte)</h2>
+      <div class="panel">
+        <h3>Neues Produkt hinzufügen</h3>
+        <form id="productForm" class="form-grid">
+          <div><label for="prodName">Produktname</label><input type="text" id="prodName" placeholder="z. B. Seemannsgrog" required /></div>
+          <div><label for="prodCost">Produktionskosten (€)</label><input type="number" id="prodCost" step="0.01" min="0" required /></div>
+          <div><label for="prodBuy">Ankaufspreis (€)</label><input type="number" id="prodBuy" step="0.01" min="0" value="0" /></div>
+          <div><label for="prodPrice">Verkaufspreis (€)</label><input type="number" id="prodPrice" step="0.01" min="0.01" required /></div>
+          <div><button type="submit" class="btn">Produkt speichern</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Produktliste / Karte (direkt bearbeitbar & löschbar)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Produkt</th><th>Prod.-Kosten (€)</th><th>Ankaufspreis (€)</th><th>VK-Preis (€)</th><th>Aktion</th></tr></thead>
+            <tbody id="productsTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Preisänderungs-Protokoll</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Produkt</th><th>Feld</th><th>Alt</th><th>Neu</th></tr></thead>
+            <tbody id="priceLogTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Mitarbeiterverwaltung -->
+    <section id="tab-employees" class="tab-section hidden">
+      <h2>Mitarbeiterverwaltung</h2>
+      <div id="empLocked" class="notice">
+        Gewinnbeteiligungen und Verwaltungsfunktionen sind nur für den <strong>Inhaber</strong> zugänglich. Bitte oben rechts über <em>Inhaber-Login</em> anmelden.
+      </div>
+      <div id="empOwnerContent" class="hidden">
+        <div class="notice">
+          <strong>Rollen-Regel:</strong> <strong>Köche</strong> erhalten automatisch <strong>10 % vom gesamten Umsatz</strong> (aufgeteilt auf aktive Köche, falls mehrere). <strong>Wirte</strong> erhalten ihren individuellen %Satz auf <strong>eigene Verkäufe</strong>. Ein Mann/eine Person kann <strong>beide Rollen gleichzeitig</strong> haben.
+        </div>
+        <div class="panel">
+          <h3>Mitarbeiter hinzufügen</h3>
+          <form id="employeeForm" class="form-grid">
+            <div><label for="empName">Name</label><input type="text" id="empName" placeholder="z. B. Käpt'n Klaus" required /></div>
+            <div>
+              <label>Rollen (Mehrfachauswahl möglich)</label>
+              <div class="role-checks">
+                <label><input type="checkbox" id="empRoleCook" /> Koch (10 % Umsatz)</label>
+                <label><input type="checkbox" id="empRoleBarkeeper" checked /> Wirt (% eig. Verkauf)</label>
+                <label><input type="checkbox" id="empRoleOwner" /> Inhaber</label>
+              </div>
+            </div>
+            <div><label for="empShare">Wirt-Anteil (% eig. Verkauf)</label><input type="number" id="empShare" step="0.5" min="0" max="100" value="25" /></div>
+            <div><label for="empPin">PIN (optional)</label><input type="text" id="empPin" placeholder="z. B. 1234" /></div>
+            <div><button type="submit" class="btn">Hinzufügen</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Team verwalten (Umbenennen, Rollen, Status, Wirt-Anteil, Entfernen)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Rollen (Koch / Wirt / Inhaber)</th><th>Status</th><th>Wirt-% (eig. VK)</th><th>PIN</th><th>Aktionen</th></tr>
+              </thead>
+              <tbody id="employeesTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Abrechnung -->
+    <section id="tab-settlement" class="tab-section hidden">
+      <h2>Abrechnung</h2>
+      <div class="grid-cards">
+        <div class="stat-card"><div class="label">Gesamteinnahmen</div><div class="value" id="setRevenue">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Produktionskosten</div><div class="value" id="setProdCost">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Ankäufe (Warenbestand)</div><div class="value" id="setPurchases">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Sonstige Ausgaben</div><div class="value" id="setExpenses">0,00 €</div></div>
+        <div class="stat-card"><div class="label">Tatsächlicher Gewinn</div><div class="value" id="setProfit">0,00 €</div></div>
+      </div>
+      <div class="panel">
+        <h3 id="settlementHeading">Individuelle Auszahlungsbeträge</h3>
+        <div class="table-wrap">
+          <table>
+            <thead id="settlementHead"></thead>
+            <tbody id="settlementTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Geschützter Inhaberbereich -->
+    <section id="tab-owner" class="tab-section hidden">
+      <h2>Geschützter Inhaberbereich</h2>
+      <div id="ownerLocked" class="notice">
+        Bitte melde dich mit deiner Inhaber-PIN an, um Einstellungen, Backups und Cloud-Synchronisation zu verwalten.
+      </div>
+      <div id="ownerContent" class="hidden">
+        <div class="panel">
+          <h3>Inhaber-PIN ändern</h3>
+          <div class="form-grid" style="max-width:420px;">
+            <div><label for="newOwnerPin">Neue PIN</label><input type="password" id="newOwnerPin" placeholder="Mind. 4 Zeichen" /></div>
+            <div><button id="savePinBtn" class="btn">PIN speichern</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Cloud-Synchronisation (Firebase-Konfiguration)</h3>
+          <p class="muted" style="margin-bottom:10px;">
+            Lokal synchronisiert die App automatisch über <code>localStorage</code> & <code>BroadcastChannel</code>. Für echten Mehrgeräte-Sync kannst du hier deine Firebase-Daten hinterlegen.
+          </p>
+          <div class="form-grid">
+            <div><label>apiKey</label><input id="fbApiKey" /></div>
+            <div><label>authDomain</label><input id="fbAuthDomain" /></div>
+            <div><label>projectId</label><input id="fbProjectId" /></div>
+            <div><label>appId</label><input id="fbAppId" /></div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="saveFbBtn" class="btn">Konfiguration speichern</button>
+            <button id="exportBtn" class="btn secondary">Backup exportieren (JSON)</button>
+            <button id="resetDemoBtn" class="btn danger">Alle Daten zurücksetzen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const STORAGE_KEY = "hering_kassenbuch_v5";
+  const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("hering_sync") : null;
+
+  const defaultState = {
+    ownerPin: "25896",
+    isOwner: false,
+    activeEmployeeId: "emp-1",
+    employees: [
+      { id: "emp-1", name: "Inhaber", roles: ["owner"], active: true, barkeeperShare: 0, pin: "25896" },
+      { id: "emp-2", name: "Anna (Wirtin)", roles: ["barkeeper"], active: true, barkeeperShare: 15, pin: "" },
+      { id: "emp-3", name: "Smudo (Koch & Wirt)", roles: ["cook", "barkeeper"], active: true, barkeeperShare: 10, pin: "" }
+    ],
+    products: [
+      { id: "p-1", name: "Fassbier", prodCost: 1.2, buyPrice: 1.0, sellPrice: 4.5 },
+      { id: "p-2", name: "Hering-Brötchen", prodCost: 1.8, buyPrice: 1.5, sellPrice: 5.5 },
+      { id: "p-3", name: "Hafen-Rum", prodCost: 1.5, buyPrice: 1.2, sellPrice: 6.0 }
+    ],
+    sales: [],
+    purchases: [],
+    expenses: [],
+    priceLog: [],
+    firebaseConfig: {}
+  };
+
+  let purchaseBasket = []; // { productId, name, qty, unitPrice }
+
+  function normalizeEmployee(emp) {
+    const roles = Array.isArray(emp.roles) ? emp.roles.slice() : [];
+    if (!roles.length && emp.role) {
+      if (emp.role === "owner") roles.push("owner");
+      else roles.push("barkeeper");
+    }
+    return {
+      id: emp.id,
+      name: emp.name,
+      roles,
+      active: emp.active !== false,
+      barkeeperShare: Number(emp.barkeeperShare ?? emp.share ?? 0),
+      pin: emp.pin || ""
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      const parsed = JSON.parse(raw);
+      return {
+        ...structuredClone(defaultState),
+        ...parsed,
+        ownerPin: parsed.ownerPin || "25896",
+        employees: (parsed.employees || defaultState.employees).map(normalizeEmployee),
+        isOwner: false
+      };
+    } catch {
+      return structuredClone(defaultState);
+    }
+  }
+
+  let state = loadState(); window.state = state;
+
+  function saveState() {
+    const toStore = { ...state, isOwner: false };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toStore));
+    if (channel) channel.postMessage({ type: "sync" });
+    renderAll();
+  }
+
+  if (channel) {
+    channel.onmessage = () => {
+      const keepOwner = state.isOwner;
+      state = loadState();
+      state.isOwner = keepOwner;
+      renderAll();
+    };
+  }
+
+  const fmt = (n) => Number(n || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const nowStr = () => new Date().toLocaleString("de-DE");
+  const empNameById = (id) => {
+    const found = state.employees.find(e => e.id === id);
+    return found ? found.name : "Ehemaliger Mitarbeiter";
+  };
+
+  function roleLabels(roles) {
+    const map = { cook: "Koch", barkeeper: "Wirt", owner: "Inhaber" };
+    const labels = (roles || []).map(r => map[r]).filter(Boolean);
+    return labels.length ? labels : ["Mitarbeiter"];
+  }
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.style.display = "none", 2600);
+  }
+
+  // Navigation
+  document.querySelectorAll("#sidebar button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#sidebar button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-section").forEach(s => s.classList.add("hidden"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+    });
+  });
+
+  // Owner login toggle
+  document.getElementById("toggleOwnerBtn").addEventListener("click", () => {
+    if (state.isOwner) {
+      state.isOwner = false;
+      toast("Inhaber-Modus beendet.");
+      renderAll();
+      return;
+    }
+    const pin = prompt("Bitte Inhaber-PIN eingeben:");
+    if (pin === state.ownerPin) {
+      state.isOwner = true;
+      toast("Als Inhaber angemeldet.");
+      renderAll();
+    } else if (pin !== null) {
+      toast("Falsche PIN.");
+    }
+  });
+
+  function updateSalePreview() {
+    const p = state.products.find(x => x.id === document.getElementById("saleProduct").value);
+    const qty = Math.max(1, Number(document.getElementById("saleQty").value || 1));
+    if (!p) return;
+    const rev = p.sellPrice * qty;
+    const profit = (p.sellPrice - p.prodCost) * qty;
+    document.getElementById("salePreview").value = `${fmt(rev)} / ${fmt(profit)}`;
+  }
+  document.getElementById("saleProduct").addEventListener("change", updateSalePreview);
+  document.getElementById("saleQty").addEventListener("input", updateSalePreview);
+
+  // Drag & Drop Purchase Basket helpers
+  function addProductToPurchaseBasket(prodId) {
+    const prod = state.products.find(p => p.id === prodId);
+    if (!prod) return;
+    const existing = purchaseBasket.find(i => i.productId === prod.id);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      purchaseBasket.push({
+        productId: prod.id,
+        name: prod.name,
+        qty: 1,
+        unitPrice: Number(prod.buyPrice || prod.prodCost || 0)
+      });
+    }
+    renderPurchaseBasket();
+    toast(`${prod.name} in Einkaufskorb gelegt.`);
+  }
+
+  function renderPurchaseBasket() {
+    const list = document.getElementById("purchBasketList");
+    if (!purchaseBasket.length) {
+      list.innerHTML = `<div class="muted">Noch keine Artikel im Einkaufskorb.</div>`;
+    } else {
+      list.innerHTML = purchaseBasket.map((item, idx) => `
+        <div class="basket-item">
+          <div>
+            <strong>${item.name}</strong>
+            <div class="muted">Zwischensumme: ${fmt(item.qty * item.unitPrice)} (Gewinn: 0,00 €)</div>
+          </div>
+          <div class="basket-controls">
+            <input type="number" min="1" value="${item.qty}" data-idx="${idx}" class="pb-qty" title="Menge" />
+            <input type="number" step="0.01" min="0" value="${item.unitPrice}" data-idx="${idx}" class="pb-price" title="Ankaufspreis (€)" />
+            <button type="button" class="btn danger sm pb-remove" data-idx="${idx}">Entfernen</button>
+          </div>
+        </div>`).join("");
+    }
+    const total = purchaseBasket.reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
+    document.getElementById("purchBasketTotal").value = fmt(total);
+
+    list.querySelectorAll(".pb-qty").forEach(inp => inp.addEventListener("input", () => {
+      const idx = Number(inp.dataset.idx);
+      purchaseBasket[idx].qty = Math.max(1, Number(inp.value || 1));
+      renderPurchaseBasket();
+    }));
+    list.querySelectorAll(".pb-price").forEach(inp => inp.addEventListener("input", () => {
+      const idx = Number(inp.dataset.idx);
+      purchaseBasket[idx].unitPrice = Math.max(0, Number(inp.value || 0));
+      renderPurchaseBasket();
+    }));
+    list.querySelectorAll(".pb-remove").forEach(btn => btn.addEventListener("click", () => {
+      purchaseBasket.splice(Number(btn.dataset.idx), 1);
+      renderPurchaseBasket();
+    }));
+  }
+
+  const purchDrop = document.getElementById("purchBasketDrop");
+  purchDrop.addEventListener("dragover", e => { e.preventDefault(); purchDrop.classList.add("drag-over"); });
+  purchDrop.addEventListener("dragleave", () => purchDrop.classList.remove("drag-over"));
+  purchDrop.addEventListener("drop", e => {
+    e.preventDefault();
+    purchDrop.classList.remove("drag-over");
+    const prodId = e.dataTransfer.getData("text/plain");
+    if (prodId) addProductToPurchaseBasket(prodId);
+  });
+
+  document.getElementById("clearPurchBasketBtn").addEventListener("click", () => {
+    purchaseBasket = [];
+    renderPurchaseBasket();
+  });
+
+  document.getElementById("bookPurchBasketBtn").addEventListener("click", () => {
+    if (!purchaseBasket.length) return toast("Einkaufskorb ist leer.");
+    const empId = document.getElementById("purchBasketEmployee").value;
+    const total = purchaseBasket.reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
+    const summary = purchaseBasket.map(i => `${i.qty}x ${i.name}`).join(", ");
+    state.purchases.unshift({
+      id: "pu-" + Date.now(),
+      date: nowStr(),
+      name: `Warenkorb: ${summary}`,
+      employeeId: empId,
+      amount: total
+    });
+    purchaseBasket = [];
+    saveState();
+    renderPurchaseBasket();
+    toast("Einkaufskorb als Warenbestand gebucht (ohne Gewinn).");
+  });
+
+  // Forms
+  document.getElementById("saleForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const empId = document.getElementById("saleEmployee").value;
+    const prod = state.products.find(x => x.id === document.getElementById("saleProduct").value);
+    const qty = Math.max(1, Number(document.getElementById("saleQty").value || 1));
+    if (!prod) return;
+    const revenue = prod.sellPrice * qty;
+    const totalProdCost = prod.prodCost * qty;
+    state.sales.unshift({
+      id: "s-" + Date.now(),
+      date: nowStr(),
+      employeeId: empId,
+      productName: prod.name,
+      qty,
+      sellPrice: prod.sellPrice,
+      prodCost: totalProdCost,
+      revenue,
+      profit: revenue - totalProdCost
+    });
+    saveState();
+    toast("Verkauf gebucht.");
+  });
+
+  document.getElementById("purchaseForm").addEventListener("submit", e => {
+    e.preventDefault();
+    state.purchases.unshift({
+      id: "pu-" + Date.now(),
+      date: nowStr(),
+      name: document.getElementById("purchName").value.trim(),
+      employeeId: document.getElementById("purchEmployee").value,
+      amount: Number(document.getElementById("purchAmount").value)
+    });
+    e.target.reset();
+    saveState();
+    toast("Ankauf im Warenbestand erfasst (ohne Gewinn).");
+  });
+
+  document.getElementById("expenseForm").addEventListener("submit", e => {
+    e.preventDefault();
+    state.expenses.unshift({
+      id: "ex-" + Date.now(),
+      date: nowStr(),
+      reason: document.getElementById("expReason").value.trim(),
+      employeeId: document.getElementById("expEmployee").value,
+      amount: Number(document.getElementById("expAmount").value)
+    });
+    e.target.reset();
+    saveState();
+    toast("Ausgabe erfasst.");
+  });
+
+  document.getElementById("productForm").addEventListener("submit", e => {
+    e.preventDefault();
+    state.products.push({
+      id: "p-" + Date.now(),
+      name: document.getElementById("prodName").value.trim(),
+      prodCost: Number(document.getElementById("prodCost").value),
+      buyPrice: Number(document.getElementById("prodBuy").value || 0),
+      sellPrice: Number(document.getElementById("prodPrice").value)
+    });
+    e.target.reset();
+    saveState();
+    toast("Produkt zur Karte hinzugefügt.");
+  });
+
+  document.getElementById("employeeForm").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!state.isOwner) return;
+    const roles = [];
+    if (document.getElementById("empRoleCook").checked) roles.push("cook");
+    if (document.getElementById("empRoleBarkeeper").checked) roles.push("barkeeper");
+    if (document.getElementById("empRoleOwner").checked) roles.push("owner");
+    if (!roles.length) roles.push("barkeeper");
+
+    state.employees.push({
+      id: "emp-" + Date.now(),
+      name: document.getElementById("empName").value.trim(),
+      roles,
+      active: true,
+      barkeeperShare: Number(document.getElementById("empShare").value || 0),
+      pin: document.getElementById("empPin").value.trim()
+    });
+    e.target.reset();
+    document.getElementById("empRoleBarkeeper").checked = true;
+    saveState();
+    toast("Mitarbeiter hinzugefügt.");
+  });
+
+  document.getElementById("savePinBtn").addEventListener("click", () => {
+    const np = document.getElementById("newOwnerPin").value.trim();
+    if (np.length < 4) return toast("PIN muss mindestens 4 Zeichen haben.");
+    state.ownerPin = np;
+    document.getElementById("newOwnerPin").value = "";
+    saveState();
+    toast("Inhaber-PIN aktualisiert.");
+  });
+
+  document.getElementById("saveFbBtn").addEventListener("click", () => {
+    state.firebaseConfig = {
+      apiKey: document.getElementById("fbApiKey").value.trim(),
+      authDomain: document.getElementById("fbAuthDomain").value.trim(),
+      projectId: document.getElementById("fbProjectId").value.trim(),
+      appId: document.getElementById("fbAppId").value.trim()
+    };
+    saveState();
+    toast("Firebase-Konfiguration gespeichert.");
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "kassenbuch-backup.json";
+    a.click();
+  });
+
+  document.getElementById("resetDemoBtn").addEventListener("click", () => {
+    if (!confirm("Wirklich alle Daten zurücksetzen?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = loadState();
+    renderAll();
+    toast("Daten zurückgesetzt.");
+  });
+
+  function renderAll() { window.state = state; window.renderAll = renderAll;
+    const badge = document.getElementById("roleBadge");
+    badge.textContent = state.isOwner ? "Inhaber-Ansicht (Vollzugriff)" : "Mitarbeiter-Ansicht";
+    badge.className = "badge" + (state.isOwner ? " owner" : "");
+    document.getElementById("toggleOwnerBtn").textContent = state.isOwner ? "Abmelden" : "Inhaber-Login";
+
+    document.getElementById("empLocked").classList.toggle("hidden", state.isOwner);
+    document.getElementById("empOwnerContent").classList.toggle("hidden", !state.isOwner);
+    document.getElementById("ownerLocked").classList.toggle("hidden", state.isOwner);
+    document.getElementById("ownerContent").classList.toggle("hidden", !state.isOwner);
+
+    const activeEmps = state.employees.filter(e => e.active);
+    const empOptions = activeEmps.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+    ["activeUserSelect", "saleEmployee", "purchEmployee", "purchBasketEmployee", "expEmployee"].forEach(id => {
+      const el = document.getElementById(id);
+      const prev = el.value;
+      el.innerHTML = empOptions;
+      if (activeEmps.some(e => e.id === prev)) el.value = prev;
+    });
+    const prodOptions = state.products.map(p => `<option value="${p.id}">${p.name} (${fmt(p.sellPrice)})</option>`).join("");
+    document.getElementById("saleProduct").innerHTML = prodOptions;
+    updateSalePreview();
+
+    // Purchase Drag & Drop catalog
+    const catGrid = document.getElementById("purchCatalogGrid");
+    catGrid.innerHTML = state.products.map(p => `
+      <div class="drag-card" draggable="true" data-pid="${p.id}" title="Ziehen oder klicken">
+        <strong>${p.name}</strong>
+        <small>Ankauf: ${fmt(p.buyPrice || p.prodCost)}</small>
+      </div>`).join("");
+    catGrid.querySelectorAll(".drag-card").forEach(card => {
+      card.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", card.dataset.pid));
+      card.addEventListener("click", () => addProductToPurchaseBasket(card.dataset.pid));
+    });
+    renderPurchaseBasket();
+
+    const totalRev = state.sales.reduce((s, x) => s + x.revenue, 0);
+    const totalProdCost = state.sales.reduce((s, x) => s + x.prodCost, 0);
+    const totalPurch = state.purchases.reduce((s, x) => s + x.amount, 0);
+    const totalExp = state.expenses.reduce((s, x) => s + x.amount, 0);
+    const actualProfit = totalRev - totalProdCost - totalExp;
+
+    document.getElementById("dashRevenue").textContent = fmt(totalRev);
+    document.getElementById("dashProdCost").textContent = fmt(totalProdCost);
+    document.getElementById("dashPurchases").textContent = fmt(totalPurch);
+    document.getElementById("dashExpenses").textContent = fmt(totalExp);
+    document.getElementById("dashProfit").textContent = fmt(actualProfit);
+
+    const recent = [
+      ...state.sales.map(x => ({ date: x.date, type: "Verkauf", emp: empNameById(x.employeeId), desc: `${x.qty}x ${x.productName}`, amt: fmt(x.revenue) })),
+      ...state.purchases.map(x => ({ date: x.date, type: "Ankauf", emp: empNameById(x.employeeId), desc: x.name, amt: "-" + fmt(x.amount) })),
+      ...state.expenses.map(x => ({ date: x.date, type: "Ausgabe", emp: empNameById(x.employeeId), desc: x.reason, amt: "-" + fmt(x.amount) }))
+    ].slice(0, 12);
+    document.getElementById("recentTable").innerHTML = recent.length
+      ? recent.map(r => `<tr><td>${r.date}</td><td>${r.type}</td><td>${r.emp}</td><td>${r.desc}</td><td>${r.amt}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">Noch keine Einträge vorhanden.</td></tr>`;
+
+    document.getElementById("salesTable").innerHTML = state.sales.map(x => `
+      <tr>
+        <td>${x.date}</td><td>${empNameById(x.employeeId)}</td><td>${x.productName}</td><td>${x.qty}</td>
+        <td>${fmt(x.sellPrice)}</td><td>${fmt(x.prodCost)}</td><td>${fmt(x.revenue)}</td><td>${fmt(x.profit)}</td>
+      </tr>`).join("");
+
+    document.getElementById("purchasesTable").innerHTML = state.purchases.map(x => `
+      <tr><td>${x.date}</td><td>${x.name}</td><td>${empNameById(x.employeeId)}</td><td>${fmt(x.amount)}</td></tr>`).join("");
+    document.getElementById("expensesTable").innerHTML = state.expenses.map(x => `
+      <tr><td>${x.date}</td><td>${x.reason}</td><td>${empNameById(x.employeeId)}</td><td>${fmt(x.amount)}</td></tr>`).join("");
+
+    document.getElementById("productsTable").innerHTML = state.products.map(p => `
+      <tr>
+        <td>${p.name}</td>
+        <td><input type="number" step="0.01" value="${p.prodCost}" data-pid="${p.id}" data-field="prodCost" class="prod-edit" style="width:90px" /></td>
+        <td><input type="number" step="0.01" value="${p.buyPrice}" data-pid="${p.id}" data-field="buyPrice" class="prod-edit" style="width:90px" /></td>
+        <td><input type="number" step="0.01" value="${p.sellPrice}" data-pid="${p.id}" data-field="sellPrice" class="prod-edit" style="width:90px" /></td>
+        <td style="white-space:nowrap;">
+          <button class="btn secondary sm prod-save" data-pid="${p.id}">Speichern</button>
+          <button class="btn danger sm prod-del" data-pid="${p.id}">Löschen</button>
+        </td>
+      </tr>`).join("");
+
+    document.querySelectorAll(".prod-save").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pid = btn.dataset.pid;
+        const p = state.products.find(x => x.id === pid);
+        const actor = empNameById(document.getElementById("activeUserSelect").value);
+        document.querySelectorAll(`.prod-edit[data-pid="${pid}"]`).forEach(inp => {
+          const field = inp.dataset.field;
+          const val = Number(inp.value);
+          if (p[field] !== val) {
+            state.priceLog.unshift({ date: nowStr(), actor, product: p.name, field, oldVal: fmt(p[field]), newVal: fmt(val) });
+            p[field] = val;
+          }
+        });
+        saveState();
+        toast("Preisänderung protokolliert.");
+      });
+    });
+
+    document.querySelectorAll(".prod-del").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pid = btn.dataset.pid;
+        const p = state.products.find(x => x.id === pid);
+        if (!p) return;
+        if (!confirm(`„${p.name}“ wirklich von der Karte entfernen?`)) return;
+        state.products = state.products.filter(x => x.id !== pid);
+        purchaseBasket = purchaseBasket.filter(i => i.productId !== pid);
+        saveState();
+        toast("Produkt von der Karte entfernt.");
+      });
+    });
+
+    document.getElementById("priceLogTable").innerHTML = state.priceLog.map(l => `
+      <tr><td>${l.date}</td><td>${l.actor}</td><td>${l.product}</td><td>${l.field}</td><td>${l.oldVal}</td><td>${l.newVal}</td></tr>`).join("");
+
+    // Settlement
+    const activeCooks = state.employees.filter(e => e.active && e.roles.includes("cook"));
+    const cookPoolTotal = totalRev * 0.10;
+    const cookShareEach = activeCooks.length ? cookPoolTotal / activeCooks.length : 0;
+
+    document.getElementById("setRevenue").textContent = fmt(totalRev);
+    document.getElementById("setProdCost").textContent = fmt(totalProdCost);
+    document.getElementById("setPurchases").textContent = fmt(totalPurch);
+    document.getElementById("setExpenses").textContent = fmt(totalExp);
+    document.getElementById("setProfit").textContent = fmt(actualProfit);
+
+    if (state.isOwner) {
+      document.getElementById("settlementHeading").textContent = "Individuelle Auszahlungsbeträge (Koch 10 % Umsatz + Wirt % eigener Verkauf)";
+      document.getElementById("settlementHead").innerHTML = `
+        <tr>
+          <th>Mitarbeiter</th><th>Rollen</th><th>Eigener Umsatz</th>
+          <th>Koch-Anteil (10 % Gesamtumsatz)</th><th>Wirt-Anteil (% eig. VK)</th><th>Auszahlungsbetrag</th>
+        </tr>`;
+    } else {
+      document.getElementById("settlementHeading").textContent = "Individuelle Auszahlungsbeträge";
+      document.getElementById("settlementHead").innerHTML = `
+        <tr>
+          <th>Mitarbeiter</th><th>Rollen</th><th>Eigener Umsatz</th>
+          <th>Koch-Anteil</th><th>Wirt-Anteil</th><th>Auszahlungsbetrag</th>
+        </tr>`;
+    }
+
+    document.getElementById("settlementTable").innerHTML = state.employees.map(emp => {
+      const ownSales = state.sales.filter(s => s.employeeId === emp.id).reduce((sum, s) => sum + s.revenue, 0);
+      const isCook = emp.active && emp.roles.includes("cook");
+      const isBarkeeper = emp.roles.includes("barkeeper");
+      const cookPayout = isCook ? cookShareEach : 0;
+      const barkeeperPayout = isBarkeeper ? ownSales * (Number(emp.barkeeperShare || 0) / 100) : 0;
+      const totalPayout = cookPayout + barkeeperPayout;
+      const pills = roleLabels(emp.roles).map(r => `<span class="pill">${r}</span>`).join("");
+      const barkeeperText = state.isOwner ? `${fmt(barkeeperPayout)} (${emp.barkeeperShare} %)` : fmt(barkeeperPayout);
+
+      return `
+        <tr>
+          <td>${emp.name}</td>
+          <td>${pills}</td>
+          <td>${fmt(ownSales)}</td>
+          <td>${fmt(cookPayout)}</td>
+          <td>${barkeeperText}</td>
+          <td><strong>${fmt(totalPayout)}</strong></td>
+        </tr>`;
+    }).join("");
+
+    if (state.isOwner) {
+      document.getElementById("employeesTable").innerHTML = state.employees.map(emp => `
+        <tr>
+          <td><input type="text" value="${emp.name}" data-eid="${emp.id}" class="emp-name-inp" /></td>
+          <td>
+            <div class="role-checks">
+              <label><input type="checkbox" data-eid="${emp.id}" data-role="cook" class="emp-role-cb" ${emp.roles.includes("cook") ? "checked" : ""} /> Koch</label>
+              <label><input type="checkbox" data-eid="${emp.id}" data-role="barkeeper" class="emp-role-cb" ${emp.roles.includes("barkeeper") ? "checked" : ""} /> Wirt</label>
+              <label><input type="checkbox" data-eid="${emp.id}" data-role="owner" class="emp-role-cb" ${emp.roles.includes("owner") ? "checked" : ""} /> Inhaber</label>
+            </div>
+          </td>
+          <td>${emp.active ? "Aktiv" : "Inaktiv"}</td>
+          <td><input type="number" step="0.5" min="0" max="100" value="${emp.barkeeperShare}" data-eid="${emp.id}" class="emp-share-inp" style="width:80px" /></td>
+          <td><input type="text" value="${emp.pin || ""}" data-eid="${emp.id}" class="emp-pin-inp" style="width:80px" /></td>
+          <td style="white-space:nowrap;">
+            <button class="btn sm emp-save" data-eid="${emp.id}">Speichern</button>
+            <button class="btn secondary sm emp-toggle" data-eid="${emp.id}">${emp.active ? "Deaktivieren" : "Aktivieren"}</button>
+            <button class="btn danger sm emp-del" data-eid="${emp.id}">Löschen</button>
+          </td>
+        </tr>`).join("");
+
+      document.querySelectorAll(".emp-save").forEach(btn => btn.addEventListener("click", () => {
+        const id = btn.dataset.eid;
+        const emp = state.employees.find(e => e.id === id);
+        emp.name = document.querySelector(`.emp-name-inp[data-eid="${id}"]`).value.trim() || emp.name;
+        const roles = [];
+        document.querySelectorAll(`.emp-role-cb[data-eid="${id}"]:checked`).forEach(cb => roles.push(cb.dataset.role));
+        emp.roles = roles;
+        emp.barkeeperShare = Number(document.querySelector(`.emp-share-inp[data-eid="${id}"]`).value || 0);
+        emp.pin = document.querySelector(`.emp-pin-inp[data-eid="${id}"]`).value.trim();
+        saveState();
+        toast("Mitarbeiter & Rollen aktualisiert.");
+      }));
+      document.querySelectorAll(".emp-toggle").forEach(btn => btn.addEventListener("click", () => {
+        const emp = state.employees.find(e => e.id === btn.dataset.eid);
+        emp.active = !emp.active;
+        saveState();
+        toast(emp.active ? "Mitarbeiter aktiviert." : "Mitarbeiter deaktiviert.");
+      }));
+      document.querySelectorAll(".emp-del").forEach(btn => btn.addEventListener("click", () => {
+        if (!confirm("Mitarbeiter wirklich endgültig entfernen? Alte Buchungen bleiben erhalten.")) return;
+        state.employees = state.employees.filter(e => e.id !== btn.dataset.eid);
+        saveState();
+        toast("Mitarbeiter entfernt.");
+      }));
+
+      document.getElementById("fbApiKey").value = state.firebaseConfig.apiKey || "";
+      document.getElementById("fbAuthDomain").value = state.firebaseConfig.authDomain || "";
+      document.getElementById("fbProjectId").value = state.firebaseConfig.projectId || "";
+      document.getElementById("fbAppId").value = state.firebaseConfig.appId || "";
+    }
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
+
+<script type="module">
+  import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { initializeFirestore, getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  const FB_DOC_PATH = ["kassenbuch", "main"];
+  let fbUnsub = null;
+  let suppressRemote = false;
+  let cachedDb = null;
+  let cachedKey = "";
+  let syncTimer = null;
+
+  function setSyncIndicator(text, ok) {
+    const badge = document.getElementById("roleBadge");
+    if (!badge) return;
+    let statusEl = document.getElementById("fbSyncStatus");
+    if (!statusEl) {
+      statusEl = document.createElement("span");
+      statusEl.id = "fbSyncStatus";
+      statusEl.className = "badge";
+      statusEl.style.marginLeft = "8px";
+      badge.parentNode.insertBefore(statusEl, badge.nextSibling);
+    }
+    statusEl.textContent = text;
+    statusEl.style.borderColor = ok ? "#4e8c5a" : "";
+    statusEl.style.color = ok ? "#9be0a8" : "";
+  }
+
+  function hasValidConfig(cfg) {
+    return Boolean(cfg && cfg.apiKey && cfg.projectId && cfg.appId);
+  }
+
+  async function getDb(cfg) {
+    const dbId = (cfg.databaseId || "").trim();
+    const key = `${cfg.apiKey.trim()}|${cfg.projectId.trim()}|${cfg.appId.trim()}|${dbId || "(default)"}`;
+    if (cachedDb && cachedKey === key) return cachedDb;
+
+    for (const app of getApps()) {
+      try { await deleteApp(app); } catch {}
+    }
+    const app = initializeApp({
+      apiKey: cfg.apiKey.trim(),
+      authDomain: (cfg.authDomain || "").trim(),
+      projectId: cfg.projectId.trim(),
+      appId: cfg.appId.trim()
+    });
+    cachedDb = dbId ? initializeFirestore(app, {}, dbId) : getFirestore(app);
+    cachedKey = key;
+    return cachedDb;
+  }
+
+  function readStateFromStorage() {
+    try {
+      const raw = localStorage.getItem("hering_kassenbuch_v5");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeStateToStorage(nextState) {
+    try {
+      const keepOwner = Boolean(window.state && window.state.isOwner);
+      const clean = { ...nextState, isOwner: false };
+      localStorage.setItem("hering_kassenbuch_v5", JSON.stringify(clean));
+      if (window.state) {
+        Object.assign(window.state, clean, { isOwner: keepOwner });
+      }
+      if (typeof window.renderAll === "function") {
+        window.renderAll();
+      }
+    } catch (e) {
+      console.error("Local write error:", e);
+    }
+  }
+
+  async function pushToFirestore(cfg, dataObj) {
+    if (!hasValidConfig(cfg)) return;
+    try {
+      const db = await getDb(cfg);
+      const ref = doc(db, FB_DOC_PATH[0], FB_DOC_PATH[1]);
+      const payload = { ...dataObj, isOwner: false, updatedAt: Date.now() };
+      suppressRemote = true;
+      await setDoc(ref, payload);
+      setSyncIndicator("Firestore Live", true);
+    } catch (err) {
+      console.error("Firestore push error:", err);
+      setSyncIndicator("Firestore Fehler (lokal)", false);
+    } finally {
+      setTimeout(() => { suppressRemote = false; }, 350);
+    }
+  }
+
+  async function startListener() {
+    if (fbUnsub) {
+      fbUnsub();
+      fbUnsub = null;
+    }
+    const localData = readStateFromStorage();
+    const cfg = (window.state && window.state.firebaseConfig) || (localData && localData.firebaseConfig) || {};
+    if (!hasValidConfig(cfg)) {
+      setSyncIndicator("Lokal (localStorage)", false);
+      return;
+    }
+
+    try {
+      const db = await getDb(cfg);
+      const ref = doc(db, FB_DOC_PATH[0], FB_DOC_PATH[1]);
+      setSyncIndicator("Firestore Live", true);
+
+      fbUnsub = onSnapshot(ref, (snap) => {
+        if (suppressRemote) return;
+        if (snap.exists()) {
+          const remote = snap.data();
+          const { updatedAt, ...cleanRemote } = remote;
+          const mergedCfg = { ...(cleanRemote.firebaseConfig || {}), ...cfg };
+          const nextState = { ...cleanRemote, firebaseConfig: mergedCfg };
+          writeStateToStorage(nextState);
+          if (typeof window.toast === "function") {
+            // silent sync unless manual
+          }
+        } else if (localData) {
+          pushToFirestore(cfg, localData);
+        }
+      }, (err) => {
+        console.error("Firestore listener error:", err);
+        setSyncIndicator("Firestore Regeln/Fehler", false);
+      });
+    } catch (err) {
+      console.error("Firestore init error:", err);
+      setSyncIndicator("Firestore Fehler", false);
+    }
+  }
+
+  // Hook into localStorage writes made by the original app
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(key, value) {
+    origSetItem(key, value);
+    if (key === "hering_kassenbuch_v5" && !suppressRemote) {
+      try {
+        const parsed = JSON.parse(value);
+        const cfg = parsed && parsed.firebaseConfig;
+        if (hasValidConfig(cfg)) {
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(() => pushToFirestore(cfg, parsed), 120);
+        }
+      } catch {}
+    }
+  };
+
+  // Add optional databaseId field next to fbAppId if not present
+  const fbAppInput = document.getElementById("fbAppId");
+  if (fbAppInput && !document.getElementById("fbDatabaseId")) {
+    const dbInput = document.createElement("input");
+    dbInput.id = "fbDatabaseId";
+    dbInput.placeholder = "databaseId (optional, leer = (default))";
+    dbInput.style.marginTop = "6px";
+    fbAppInput.parentNode.insertBefore(dbInput, fbAppInput.nextSibling);
+
+    const localData = readStateFromStorage();
+    if (localData && localData.firebaseConfig && localData.firebaseConfig.databaseId) {
+      dbInput.value = localData.firebaseConfig.databaseId;
+    }
+  }
+
+  const saveFbBtn = document.getElementById("saveFbBtn");
+  if (saveFbBtn) {
+    saveFbBtn.addEventListener("click", () => {
+      setTimeout(async () => {
+        const current = readStateFromStorage() || {};
+        const dbIdEl = document.getElementById("fbDatabaseId");
+        const cfg = {
+          ...(current.firebaseConfig || {}),
+          apiKey: (document.getElementById("fbApiKey")?.value || "").trim(),
+          authDomain: (document.getElementById("fbAuthDomain")?.value || "").trim(),
+          projectId: (document.getElementById("fbProjectId")?.value || "").trim(),
+          appId: (document.getElementById("fbAppId")?.value || "").trim(),
+          databaseId: (dbIdEl?.value || "").trim()
+        };
+        current.firebaseConfig = cfg;
+        suppressRemote = true;
+        origSetItem("hering_kassenbuch_v5", JSON.stringify({ ...current, isOwner: false }));
+        suppressRemote = false;
+        await startListener();
+        await pushToFirestore(cfg, current);
+      }, 60);
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(startListener, 150);
+  });
+  setTimeout(startListener, 250);
+</script>
